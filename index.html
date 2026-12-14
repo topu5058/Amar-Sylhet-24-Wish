@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#b5121b">
+<title>আমার সিলেট ২৪ | শুভেচ্ছা ফটোকার্ড</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4f5;color:#202124;font-family:system-ui,"Noto Sans Bengali","Hind Siliguri",sans-serif}
+header{background:#b5121b;color:#fff;text-align:center;padding:17px 12px}
+header strong{font-size:clamp(22px,4vw,32px)}header div{font-size:13px;margin-top:3px}
+main{width:min(960px,94%);margin:24px auto;display:grid;grid-template-columns:320px 1fr;gap:22px;align-items:start}
+.panel,.preview{background:#fff;border-radius:15px;padding:20px;box-shadow:0 5px 22px #0000000d}
+h1{font-size:21px;margin:0 0 8px}.muted{color:#666;font-size:13px;line-height:1.6;margin:0 0 16px}
+label{display:block;font-weight:700;margin:15px 0 7px}input{width:100%;padding:12px;border:1px solid #d2d2d2;border-radius:9px;font:inherit}
+button{border:0;border-radius:9px;padding:13px 12px;font:700 14px system-ui,sans-serif;cursor:pointer}
+.primary{background:#b5121b;color:white;width:100%;margin-top:16px}.download{background:#16834b;color:#fff}.share{background:#1877f2;color:#fff}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}.actions button{width:100%}
+canvas{display:block;width:100%;height:auto;border-radius:9px;box-shadow:0 3px 18px #00000018;background:white}
+.note{font-size:11px;color:#777;line-height:1.6;margin-top:13px}
+@media(max-width:720px){main{grid-template-columns:1fr;margin:14px auto}.preview{order:2}}
+</style></head>
+<body>
+<header><strong>আমার সিলেট ২৪</strong><div>AMAR SYLHET 24 · বিশ্বজুড়ে সিলেটের কণ্ঠস্বর</div></header>
+<main>
+<section class="panel">
+<h1>শুভেচ্ছা ফটোকার্ড তৈরি করুন</h1>
+<p class="muted">আপনার নাম লিখুন এবং একটি ছবি আপলোড করুন। আপনার শুভেচ্ছা কার্ড তৈরি হয়ে যাবে।</p>
+<label for="personName">আপনার নাম</label>
+<input id="personName" maxlength="48" type="text" placeholder="আপনার নাম লিখুন">
+<label for="personPhoto">আপনার ছবি</label>
+<input id="personPhoto" type="file" accept="image/*">
+<button class="primary" id="generate">ফটোকার্ড তৈরি করুন</button>
+<div class="actions">
+<button class="download" id="download">ডাউনলোড JPG</button>
+<button class="share" id="share">শেয়ার করুন</button>
+</div>
+<p class="note">আপনার ছবি কোনো সার্ভারে আপলোড হয় না; কার্ডটি আপনার ডিভাইসেই তৈরি হয়। Facebook-এ শেয়ার করতে ডাউনলোড করা ছবিটি পোস্টে যুক্ত করুন।</p>
+</section>
+<section class="preview">
+<h1>ফটোকার্ড প্রিভিউ</h1><p class="muted">আপনার ছবি ও নাম এখানে দেখা যাবে।</p>
+<canvas id="card" width="1254" height="1254"></canvas>
+</section></main>
+<script>
+const canvas=document.getElementById('card'),ctx=canvas.getContext('2d');
+const nameInput=document.getElementById('personName'),photoInput=document.getElementById('personPhoto');
+const template=new Image(),logo=new Image();let portrait=null,ready=false,logoReady=false;
+template.src='template.webp';logo.src='logo.png';
+template.onload=()=>{ready=true;render()};
+template.onerror=()=>alert('Template image পাওয়া যায়নি। template.webp ফাইলটি index.html-এর একই ফোল্ডারে আছে কি না দেখুন।');
+logo.onload=()=>{logoReady=true;render()};
+logo.onerror=()=>console.warn('logo.png পাওয়া যায়নি; টেমপ্লেটের embedded logo ব্যবহার করা হবে।');
+function drawCover(img,x,y,w,h){
+ const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale;
+ ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+ ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h);ctx.restore();
+}
+function render(){
+ if(!ready)return;
+ ctx.clearRect(0,0,1254,1254);
+ // The portrait sits behind the transparent opening in the supplied card template.
+ if(portrait)drawCover(portrait,263,435,834,583);
+ ctx.drawImage(template,0,0,1254,1254);
+ // Replace the small embedded masthead logo with the supplied high-resolution logo.
+ ctx.save();ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(416,24,470,120,58);ctx.fill();ctx.restore();
+ if(logoReady)ctx.drawImage(logo,448,47,406,94);
+ // Name on the lower red wave; adapt font size for long names.
+ const name=nameInput.value.trim()||'আপনার নাম';
+ let size=62;ctx.textAlign='center';ctx.textBaseline='middle';
+ do{ctx.font=`800 ${size}px "Noto Sans Bengali",system-ui,sans-serif`;if(ctx.measureText(name).width<=1040)break;size-=2}while(size>28);
+ ctx.save();ctx.shadowColor='rgba(70,0,0,.65)';ctx.shadowBlur=8;ctx.shadowOffsetY=3;
+ ctx.fillStyle='#fff';ctx.fillText(name,627,1150,1060);ctx.restore();
+}
+function loadPhoto(file){
+ if(!file)return;
+ if(!file.type.startsWith('image/')){alert('একটি ছবি নির্বাচন করুন।');return}
+ const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{portrait=img;render()};img.src=reader.result};reader.readAsDataURL(file);
+}
+photoInput.addEventListener('change',e=>loadPhoto(e.target.files[0]));
+nameInput.addEventListener('input',render);
+document.getElementById('generate').addEventListener('click',()=>{
+ if(!nameInput.value.trim()){alert('আপনার নাম লিখুন।');nameInput.focus();return}
+ if(!portrait){alert('আপনার ছবি আপলোড করুন।');photoInput.focus();return}
+ render();
+});
+document.getElementById('download').addEventListener('click',()=>{
+ if(!portrait||!nameInput.value.trim()){alert('আগে নাম লিখুন ও ছবি আপলোড করুন।');return}
+ render();const a=document.createElement('a');a.download='amar-sylhet-24-shubhechha.jpg';a.href=canvas.toDataURL('image/jpeg',.95);a.click();
+});
+document.getElementById('share').addEventListener('click',async()=>{
+ if(!portrait||!nameInput.value.trim()){alert('আগে নাম লিখুন ও ছবি আপলোড করুন।');return}
+ render();const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.95));
+ const file=new File([blob],'amar-sylhet-24-shubhechha.jpg',{type:'image/jpeg'});
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({title:'আমার সিলেট ২৪ - শুভ উদ্বোধন',text:'আমার সিলেট ২৪-এর শুভ উদ্বোধনে আমার শুভেচ্ছা।',files:[file]});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();alert('ছবিটি ডাউনলোড হয়েছে। এখন Facebook-এ পোস্ট করুন।')}
+ }catch(e){if(e.name!=='AbortError')alert('শেয়ার করা যায়নি। JPG ডাউনলোড করে পোস্ট করুন।')}
+});
+</script></body></html>
